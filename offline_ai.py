@@ -44,7 +44,7 @@ def main():
             else:
                 sys.exit(f"等待模型服务启动超时。请查看 {log.name}")
             print("内置 Qwen2.5 已就绪。首次处理教材时会从磁盘载入模型。", flush=True)
-            workshop_env = dict(os.environ, KEMAI_OLLAMA_URL=url, KEMAI_MODEL=MODEL)
+            workshop_env = dict(os.environ, KEMAI_OLLAMA_URL=url, KEMAI_MODEL=MODEL, KEMAI_BUNDLED_CPU="1")
             return subprocess.call([sys.executable, "-X", "utf8", str(ROOT/"server.py"), *sys.argv[1:]],env=workshop_env)
         finally:
             model.terminate()

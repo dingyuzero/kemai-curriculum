@@ -175,8 +175,16 @@ class Handler(SimpleHTTPRequestHandler):
                 payload={"model":MODEL,"stream":False,"format":RESULT_SCHEMA,"options":{"temperature":0,"num_ctx":8192,"num_predict":3200},"messages":[
                   {"role":"system","content":PROMPT},
                   {"role":"user","content":json.dumps(request_data,ensure_ascii=False)}]}
+                cpu_mode = os.environ.get("KEMAI_BUNDLED_CPU") == "1"
+                if cpu_mode:
+                    payload["format"] = "json"
+                    payload["options"].update(num_gpu=0, num_ctx=8192 if len(payload["messages"][1]["content"])>1800 else 4096)
+                    payload["messages"][0]["content"] += (
+                        ' 返回形如 {"lessons":[{"title":"课次","teach":[{"name":"知识点","level":1}],'
+                        '"needs":[],"source":"原句","activity":"活动","assessment":"评价"}]} 的对象。'
+                    )
                 req=urllib.request.Request(OLLAMA+"/api/chat",json.dumps(payload).encode(),{"Content-Type":"application/json"})
-                with urllib.request.urlopen(req, timeout=300) as resp: answer=json.load(resp)
+                with urllib.request.urlopen(req, timeout=900 if cpu_mode else 300) as resp: answer=json.load(resp)
                 result=json.loads(answer["message"]["content"])
                 return self.reply(200,result)
             return self.reply(404,{"error":"未知操作"})
